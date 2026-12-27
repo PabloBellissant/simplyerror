@@ -20,8 +20,8 @@ void	_register_error(const char *file_name, int line, const char *function, cons
 
 #define CHECK_USER_ERROR(expr, ...) if (expr) {REGISTER_USER_ERROR(__VA_ARGS__); return (-1);}
 
-#define SERROR_IMPLEMENTATION
 #ifdef SERROR_IMPLEMENTATION
+#undef SERROR_IMPLEMENTATION
 
 #include <stdbool.h>
 #include <stdio.h>
@@ -53,15 +53,14 @@ struct	_simply_error
 	int							error_count;
 };
 
-struct _simply_error	*_get_instance()
+struct _simply_error	*_get_instance(void)
 {
 	static struct _simply_error	simply_error = {0};
 	return (&simply_error);
 }
 
-void	_print_error_graph(int return_value, void *data)
+void	_print_error_graph(void)
 {
-	(void) data;
 	struct _simply_error	*instance = _get_instance();
 	int				error_count = instance->error_count;
 	
@@ -94,8 +93,6 @@ void	_print_error_graph(int return_value, void *data)
 		printf(" Too much error emitted, i'm not reporting more. Go fix your code !\n");
 	}
 	printf(TRACEBACK_NL);
-	printf(" Program returned with value "CYAN"%d"RESET"\n", return_value);
-	printf(TRACEBACK_NL);
 	printf(TRACEBACK_FOOTER);
 }
 
@@ -109,7 +106,7 @@ void	_register_error(const char *file_name, int line, const char *function, cons
 
 	struct _simply_error	*instance = _get_instance();
 	if (instance->error_count == 0)
-		on_exit(_print_error_graph, NULL);
+		atexit(_print_error_graph);
 	if (instance->error_count == MAX_ERROR_COUNT)
 		return ;
 	instance->errors[instance->error_count].need_free = true;
